@@ -16,8 +16,8 @@ static class PracticeView
         try
         {
             Raylib.SetTargetFPS(60);
-            var camera = new Camera3D(new(1.4f, 3.8f, 6.8f), new(0, .08f, .65f),
-                Vector3.UnitY, 43, CameraProjection.Perspective);
+            var camera = new Camera3D(new(3.0f, 3.7f, 10.4f), new(.12f, 1.18f, .26f),
+                Vector3.UnitY, 34, CameraProjection.Perspective);
             while (RunAttempt(camera, practicePost)) { }
         }
         finally { Raylib.CloseWindow(); }
@@ -46,6 +46,7 @@ static class PracticeView
             Raylib.ClearBackground(new Color(92, 105, 106, 255));
             Raylib.BeginMode3D(camera);
             DrawRing();
+            TournamentRoof.Draw();
             DrawFootShadows(scene, scene.Player);
             if (scene.Opponent is { } rival) DrawFootShadows(scene, rival);
             if (practicePost) DrawPost(scene.HitFlash > 0);
@@ -66,8 +67,10 @@ static class PracticeView
 
     static void DrawHud(PracticeScene scene, LimbInput input)
     {
-        Raylib.DrawRectangle(20, 20, 465, 66, Ink);
-        Raylib.DrawRectangle(20, 20, 4, 66, Straw);
+        // Leave the near gable and its crossed ridge timbers in silhouette.
+        int panelX = Raylib.GetScreenWidth() - 465 - 20;
+        Raylib.DrawRectangle(panelX, 20, 465, 66, Ink);
+        Raylib.DrawRectangle(panelX, 20, 4, 66, Straw);
         if (scene.Result is { } result)
         {
             bool draw = result.Player.HasValue && result.Opponent.HasValue;
@@ -79,9 +82,9 @@ static class PracticeView
                 LossReason.HandDown => "hand touched the clay",
                 _ => "body touched the clay"
             };
-            Raylib.DrawText(title, 36, 30, 24, Color.RayWhite);
+            Raylib.DrawText(title, panelX + 16, 30, 24, Color.RayWhite);
             Raylib.DrawText(draw ? "Both lost on the same tick." :
-                $"{(result.Player.HasValue ? "Blue" : "Red")}: {call}.", 37, 59, 16, Straw);
+                $"{(result.Player.HasValue ? "Blue" : "Red")}: {call}.", panelX + 17, 59, 16, Straw);
             Raylib.DrawRectangle(0, 584, 1000, 66, Ink);
             Raylib.DrawText("R  Rematch       Esc  Exit", 36, 605, 20, Straw);
             return;
@@ -94,9 +97,9 @@ static class PracticeView
             OpponentPhase.Recover => scene.RedMissed ? "RED MISSED - COUNTER!" : "RED: RECOVERING",
             _ => "KACHI-KOSHI"
         };
-        Raylib.DrawText(stance, 36, 30, 24, scene.RedMissed ? Color.Yellow : Color.RayWhite);
+        Raylib.DrawText(stance, panelX + 16, 30, 24, scene.RedMissed ? Color.Yellow : Color.RayWhite);
         Raylib.DrawText(scene.RedPhase == OpponentPhase.Recover ? "Feet planted? Hold O to counter with your right palm."
-            : "Tap Q, release to plant, then hold O to shove.", 37, 59, 16, Straw);
+            : "Tap Q, release to plant, then hold O to shove.", panelX + 17, 59, 16, Straw);
         Raylib.DrawRectangle(0, 584, 1000, 66, Ink);
         DrawSide(24, "LEFT", "Q", "W", input.LeftKnee, input.LeftPalm, scene.Player.Planted[0]);
         DrawSide(348, "RIGHT", "P", "O", input.RightKnee, input.RightPalm, scene.Player.Planted[1]);
