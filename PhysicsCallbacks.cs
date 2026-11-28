@@ -27,6 +27,7 @@ struct Gravity : IPoseIntegratorCallbacks
 sealed class ContactState
 {
     public StaticHandle Floor;
+    public StaticHandle Ground;
     public StaticHandle? Post;
     readonly Dictionary<BodyHandle, Wrestler> owners = new();
 
@@ -73,7 +74,7 @@ struct PracticeContacts(ContactState contacts) : INarrowPhaseCallbacks
                 RecordPalm(contacts.Owner(other), other,
                     offset + (sim.Bodies[body].Pose.Position - sim.Bodies[other].Pose.Position));
             }
-            else if (pair.B.StaticHandle == contacts.Floor)
+            else if (pair.B.StaticHandle == contacts.Floor || pair.B.StaticHandle == contacts.Ground)
             {
                 int foot = owner.Feet[0].Body == body ? 0 : owner.Feet[1].Body == body ? 1 : -1;
                 if (foot >= 0) owner.Planted[foot] |= normal.Y > .7f;

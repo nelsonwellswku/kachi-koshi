@@ -8,6 +8,7 @@ static class BoutCheck
     {
         bool ok = Check("blue hand touches clay; decision holds", HandDown());
         ok &= Check("red foot lands across rim with its center inside", FootOutside());
+        ok &= Check("airborne beyond the platform stays live until landing below", BeyondPlatform());
         ok &= Check("lean over rim with both feet planted stays live", LegalLean());
         ok &= Check("same-tick losses give a draw", Draw());
         ok &= Check("fresh face-off settles, then overcommitted shove loses", Rematch());
@@ -73,6 +74,18 @@ static class BoutCheck
             if (rig.Planted.All(p => p) && Outside(scene.Pose(head).Position)) return true;
         }
         return false;
+    }
+
+    static bool BeyondPlatform()
+    {
+        using var scene = new PracticeScene(computerOpponent: false);
+        foreach (var part in scene.Player.Parts)
+            scene.Body(part).Pose.Position.X += PracticeScene.FloorSize.X / 2 + 1;
+        scene.Step();
+        if (scene.Result.HasValue) return false;
+        for (int i = 0; i < 120 && !scene.Result.HasValue; i++) scene.Step();
+        return scene.Result is { Player: { Reason: LossReason.FootOutside } foul, Opponent: null }
+            && Math.Abs(foul.Point.Y + PracticeScene.FloorSize.Y) < .02f;
     }
 
     static bool Draw()

@@ -14,8 +14,9 @@ sealed class PracticeScene : IDisposable
 {
     public const float StepTime = 1f / 120;
     public const float RingRadius = 2.25f;
-    public static readonly Vector3 FloorSize = new(9, .2f, 9);
+    public static readonly Vector3 FloorSize = new(5.7f, .55f, 5.7f);
     public static readonly Vector3 FloorCenter = -Vector3.UnitY * FloorSize.Y / 2;
+    public static readonly Vector3 GroundSize = new(80, .2f, 80);
     public static readonly Vector3 PostSize = new(.44f, 1.55f, .44f);
     public static readonly Vector3 PostCenter = new(.50f, PostSize.Y / 2, -.08f);
 
@@ -34,6 +35,7 @@ sealed class PracticeScene : IDisposable
         var contacts = new ContactState();
         sim = Simulation.Create(pool, new PracticeContacts(contacts), new Gravity(), new SolveDescription(16, 4));
         contacts.Floor = StaticBox(FloorCenter, FloorSize);
+        contacts.Ground = StaticBox(-Vector3.UnitY * (FloorSize.Y + GroundSize.Y / 2), GroundSize);
         if (practicePost) contacts.Post = StaticBox(PostCenter, PostSize);
         // Stagger the face-off just enough to put the chest in the right palm's path.
         float spacing = practicePost ? .65f : .37f;

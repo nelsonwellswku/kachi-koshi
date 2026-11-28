@@ -5,7 +5,7 @@ namespace KachiKoshi;
 
 static class PracticeView
 {
-    static readonly Color Clay = new(179, 136, 99, 255), Straw = new(232, 201, 144, 255),
+    static readonly Color Clay = new(162, 115, 81, 255), Straw = new(232, 201, 144, 255),
         Ink = new(39, 46, 48, 255), Belt = new(45, 75, 94, 255), Skin = new(220, 163, 125, 255),
         Pad = new(136, 66, 51, 255), Binding = new(96, 51, 43, 255);
 
@@ -16,8 +16,8 @@ static class PracticeView
         try
         {
             Raylib.SetTargetFPS(60);
-            var camera = new Camera3D(new(1.05f, 2.65f, 4.6f), new(0, .65f, 0),
-                Vector3.UnitY, 40, CameraProjection.Perspective);
+            var camera = new Camera3D(new(1.4f, 3.8f, 6.8f), new(0, .08f, .65f),
+                Vector3.UnitY, 43, CameraProjection.Perspective);
             while (RunAttempt(camera, practicePost)) { }
         }
         finally { Raylib.CloseWindow(); }
@@ -43,16 +43,18 @@ static class PracticeView
             Raylib.ClearBackground(new Color(92, 105, 106, 255));
             Raylib.BeginMode3D(camera);
             DrawRing();
+            DrawFootShadows(scene, scene.Player);
+            if (scene.Opponent is { } rival) DrawFootShadows(scene, rival);
             if (practicePost) DrawPost(scene.HitFlash > 0);
             DrawWrestler(scene, scene.Player, Belt, Skin);
             if (scene.Opponent is { } opponent)
                 DrawWrestler(scene, opponent, Pad, new Color(185, 129, 96, 255));
+            Raylib.EndMode3D();
             if (scene.Result is { } result)
             {
-                MarkContact(result.Player);
-                MarkContact(result.Opponent);
+                MarkContact(camera, result.Player);
+                MarkContact(camera, result.Opponent);
             }
-            Raylib.EndMode3D();
             DrawHud(scene, input);
             Raylib.EndDrawing();
             if (reset) return true;
@@ -103,10 +105,15 @@ static class PracticeView
         Raylib.DrawText("R  Reset     Esc  Exit", 765, 623, 14, Color.RayWhite);
     }
 
-    static void MarkContact(Foul? foul)
+    static void MarkContact(Camera3D camera, Foul? foul)
     {
         if (foul is { } f)
-            Raylib.DrawSphere(new(f.Point.X, .025f, f.Point.Z), .06f, Color.Yellow);
+        {
+            // Outline the actual touchdown even when the sole or a bale is in front of it.
+            var point = Raylib.GetWorldToScreen(f.Point, camera);
+            Raylib.DrawRing(point, 5, 9, 0, 360, 24, Ink);
+            Raylib.DrawRing(point, 6, 8, 0, 360, 24, Color.Yellow);
+        }
     }
 
     static void DrawSide(int x, string side, string legKey, string handKey, bool lift, bool reach, bool ground)
@@ -118,12 +125,54 @@ static class PracticeView
 
     static void DrawRing()
     {
-        Raylib.DrawCubeV(PracticeScene.FloorCenter, PracticeScene.FloorSize, Clay);
-        const int count = 80;
-        Vector3 Rim(int i) => new(MathF.Cos(i * MathF.Tau / count) * PracticeScene.RingRadius, .005f,
-            MathF.Sin(i * MathF.Tau / count) * PracticeScene.RingRadius);
+        var size = PracticeScene.FloorSize;
+        var ground = PracticeScene.GroundSize;
+        Raylib.DrawPlane(new(0, -size.Y, 0), new(ground.X, ground.Z), new Color(87, 95, 94, 255));
+        Raylib.DrawCubeV(PracticeScene.FloorCenter, size, new Color(119, 78, 56, 255));
+        Raylib.DrawPlane(new(0, .001f, 0), new(size.X, size.Z), Clay);
+
+        Raylib.DrawPlane(new(0, .002f, -.14f), new(1.05f, .06f), Color.RayWhite);
+        Raylib.DrawPlane(new(0, .002f, .14f), new(1.05f, .06f), Color.RayWhite);
+
+        // Sink short bound bundles into the clay, with their outer edge at the scoring circle.
+        const int count = 24;
+        const float radius = .065f;
+        Vector3 Rim(int i) => new(MathF.Cos(i * MathF.Tau / count) * (PracticeScene.RingRadius - radius),
+            -.022f, MathF.Sin(i * MathF.Tau / count) * (PracticeScene.RingRadius - radius));
+        var cord = new Color(147, 105, 56, 255);
         for (int i = 0; i < count; i++)
-            Raylib.DrawCylinderEx(Rim(i), Rim(i + 1), .026f, .026f, 6, Straw);
+        {
+            var a = Rim(i);
+            var along = Rim(i + 1) - a;
+            Raylib.DrawCylinderEx(a + .025f * along, a + .975f * along, radius, radius, 10,
+                i % 2 == 0 ? Straw : new Color(219, 186, 127, 255));
+            Raylib.DrawCylinderEx(a + .20f * along, a + .24f * along, radius + .003f, radius + .003f, 10, cord);
+            Raylib.DrawCylinderEx(a + .76f * along, a + .80f * along, radius + .003f, radius + .003f, 10, cord);
+        }
+    }
+
+    static void DrawFootShadows(PracticeScene scene, Wrestler wrestler)
+    {
+        foreach (var foot in wrestler.Feet)
+        {
+            var pose = scene.Pose(foot);
+            var half = foot.Size / 2;
+            var edge = PracticeScene.FloorSize / 2;
+            // Project the sole onto the clay; a raised toe separates from its shadow.
+            Vector3 Shadow(float x, float z)
+            {
+                var p = pose.Position + Vector3.Transform(new Vector3(x, -half.Y, z), pose.Orientation);
+                return new(Math.Clamp(p.X + .025f + .3f * p.Y, -edge.X, edge.X), .003f,
+                    Math.Clamp(p.Z + .015f, -edge.Z, edge.Z));
+            }
+            var a = Shadow(-half.X, -half.Z);
+            var b = Shadow(-half.X, half.Z);
+            var c = Shadow(half.X, half.Z);
+            var d = Shadow(half.X, -half.Z);
+            var shadow = new Color(96, 68, 51, 140);
+            Raylib.DrawTriangle3D(a, b, c, shadow);
+            Raylib.DrawTriangle3D(a, c, d, shadow);
+        }
     }
 
     static void DrawPost(bool hit)
