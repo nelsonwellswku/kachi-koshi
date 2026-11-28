@@ -27,6 +27,9 @@ static class PracticeView
     static bool RunAttempt(Camera3D camera, bool practicePost)
     {
         using var scene = new PracticeScene(practicePost);
+        using var blueMesh = new WrestlerMesh(scene.Player, Belt, Skin);
+        using var redMesh = scene.Opponent is { } red
+            ? new WrestlerMesh(red, Pad, new Color(185, 129, 96, 255)) : null;
         double accumulator = 0;
         while (!Raylib.WindowShouldClose())
         {
@@ -46,9 +49,8 @@ static class PracticeView
             DrawFootShadows(scene, scene.Player);
             if (scene.Opponent is { } rival) DrawFootShadows(scene, rival);
             if (practicePost) DrawPost(scene.HitFlash > 0);
-            DrawWrestler(scene, scene.Player, Belt, Skin);
-            if (scene.Opponent is { } opponent)
-                DrawWrestler(scene, opponent, Pad, new Color(185, 129, 96, 255));
+            blueMesh.Draw(scene);
+            redMesh?.Draw(scene);
             Raylib.EndMode3D();
             if (scene.Result is { } result)
             {
@@ -182,40 +184,5 @@ static class PracticeView
         Raylib.DrawCubeV(post, size, hit ? Straw : Pad);
         foreach (float y in new[] { .12f, size.Y - .12f })
             Raylib.DrawCubeV(new(post.X, y, post.Z), new(size.X + .006f, .055f, size.Z + .006f), Binding);
-    }
-
-    static void DrawWrestler(PracticeScene scene, Wrestler wrestler, Color belt, Color skin)
-    {
-        foreach (var part in wrestler.Parts) DrawSegment(scene, wrestler, part, belt, skin);
-    }
-
-    static void DrawSegment(PracticeScene scene, Wrestler wrestler, Segment part, Color belt, Color skin)
-    {
-        var pose = scene.Pose(part);
-        var q = pose.Orientation;
-        Rlgl.PushMatrix();
-        Rlgl.Translatef(pose.Position.X, pose.Position.Y, pose.Position.Z);
-        var axis = new Vector3(q.X, q.Y, q.Z);
-        if (axis.LengthSquared() > 1e-10f)
-            Rlgl.Rotatef(2 * MathF.Atan2(axis.Length(), q.W) * 180 / MathF.PI, axis.X, axis.Y, axis.Z);
-        if (part.IsCapsule)
-        {
-            var end = Vector3.UnitY * part.Size.Y / 2;
-            Raylib.DrawCapsule(-end, end, part.Size.X, 16, 6, skin);
-            if (part == wrestler.Forearms[0] || part == wrestler.Forearms[1])
-                Raylib.DrawSphere(end, part.Size.X + .002f, belt);
-            if (part.Surface == Surface.Head)
-            {
-                Raylib.DrawSphere(end + Vector3.UnitY * .04f, .15f, Ink);
-                Raylib.DrawSphere(end + new Vector3(0, .16f, .045f), .07f, Ink);
-            }
-        }
-        else
-        {
-            Raylib.DrawCubeV(Vector3.Zero, part.Size, part.Surface == Surface.Belt ? belt : skin);
-            if (part.Surface == Surface.Belt)
-                Raylib.DrawCubeV(new(0, .025f, part.Size.Z / 2), new(.18f, .12f, .08f), Ink);
-        }
-        Rlgl.PopMatrix();
     }
 }

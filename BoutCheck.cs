@@ -66,7 +66,7 @@ static class BoutCheck
             body.Pose.Position = new Vector3(0, .08f, -1.92f) + Vector3.Transform(relative, tilt);
             body.Pose.Orientation = tilt * body.Pose.Orientation;
         }
-        var head = rig.Parts.Single(p => p.Surface == Surface.Head);
+        var head = rig.Parts.Single(p => p.Kind == BodyPart.Head);
         for (int i = 0; i < 60; i++)
         {
             scene.Step();

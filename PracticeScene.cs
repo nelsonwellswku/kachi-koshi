@@ -6,9 +6,9 @@ using BepuUtilities.Memory;
 
 namespace KachiKoshi;
 
-enum Surface { Skin, Belt, Head }
+enum BodyPart { Pelvis, Chest, Head, Thigh, Shin, Foot, UpperArm, Forearm }
 // Boxes store full extents. Capsules store (radius, distance between cap centers, radius).
-record struct Segment(BodyHandle Body, bool IsCapsule, Vector3 Size, Surface Surface);
+record struct Segment(BodyHandle Body, Vector3 Size, BodyPart Kind);
 
 sealed class PracticeScene : IDisposable
 {
@@ -108,9 +108,9 @@ sealed class Wrestler
         this.sim = sim;
         this.facing = facing;
         Vector3 At(float x, float y, float z) => origin + Vector3.Transform(new Vector3(x, y, z), facing);
-        Pelvis = BoxPart(At(0, .87f, .04f), new(.63f, .26f, .43f), 18, Surface.Belt);
-        var chest = Limb(At(0, 1.10f, .03f), At(0, 1.31f, -.03f), .32f, 31);
-        var head = Limb(At(0, 1.64f, -.06f), At(0, 1.72f, -.06f), .16f, 6, Surface.Head);
+        Pelvis = BoxPart(At(0, .87f, .04f), new(.63f, .26f, .43f), 18, BodyPart.Pelvis);
+        var chest = Limb(At(0, 1.10f, .03f), At(0, 1.31f, -.03f), .32f, 31, BodyPart.Chest);
+        var head = Limb(At(0, 1.64f, -.06f), At(0, 1.72f, -.06f), .16f, 6, BodyPart.Head);
         Join(Pelvis, chest, At(0, .99f, .03f), 160);
         Join(chest, head, At(0, 1.54f, -.06f), 35);
 
@@ -120,9 +120,9 @@ sealed class Wrestler
             var hip = At(s * .21f, .86f, .05f);
             var knee = At(s * .36f, .49f, -.09f);
             var ankle = At(s * .39f, .14f, .08f);
-            var thigh = Limb(hip, knee, .145f, 11);
-            var shin = Limb(knee, ankle, .098f, 5);
-            var foot = BoxPart(At(s * .39f, .075f, -.01f), new(.25f, .15f, .43f), 3, Surface.Skin);
+            var thigh = Limb(hip, knee, .145f, 11, BodyPart.Thigh);
+            var shin = Limb(knee, ankle, .098f, 5, BodyPart.Shin);
+            var foot = BoxPart(At(s * .39f, .075f, -.01f), new(.25f, .15f, .43f), 3, BodyPart.Foot);
             Feet[i] = foot;
             drives[i].Hip = Join(Pelvis, thigh, hip, 235);
             drives[i].Knee = Join(thigh, shin, knee, 240);
@@ -131,8 +131,8 @@ sealed class Wrestler
             var shoulder = At(s * .28f, 1.38f, -.015f);
             var elbow = At(s * .46f, 1.08f, -.04f);
             var palm = At(s * .48f, 1.14f, -.30f);
-            var upperArm = Limb(shoulder, elbow, .105f, 4);
-            var forearm = Limb(elbow, palm, .09f, 3);
+            var upperArm = Limb(shoulder, elbow, .105f, 4, BodyPart.UpperArm);
+            var forearm = Limb(elbow, palm, .09f, 3, BodyPart.Forearm);
             Forearms[i] = forearm;
             drives[i].Shoulder = Join(chest, upperArm, shoulder, 42);
             drives[i].Elbow = Join(upperArm, forearm, elbow, 28);
@@ -153,10 +153,10 @@ sealed class Wrestler
         Foul = null;
     }
 
-    Segment BoxPart(Vector3 position, Vector3 size, float mass, Surface surface) =>
-        Add(new Box(size.X, size.Y, size.Z), new(position, facing), mass, size, false, surface);
+    Segment BoxPart(Vector3 position, Vector3 size, float mass, BodyPart kind) =>
+        Add(new Box(size.X, size.Y, size.Z), new(position, facing), mass, size, kind);
 
-    Segment Limb(Vector3 a, Vector3 b, float radius, float mass, Surface surface = Surface.Skin)
+    Segment Limb(Vector3 a, Vector3 b, float radius, float mass, BodyPart kind)
     {
         // Point the capsule axis up the segment (either cap can be the proximal end).
         Vector3 axis = Vector3.Normalize(b - a);
@@ -164,15 +164,15 @@ sealed class Wrestler
         var rotation = Quaternion.Normalize(new Quaternion(Vector3.Cross(Vector3.UnitY, axis), 1 + axis.Y));
         float length = Vector3.Distance(a, b);
         return Add(new Capsule(radius, length), new((a + b) / 2, rotation * facing), mass,
-            new(radius, length, radius), true, surface);
+            new(radius, length, radius), kind);
     }
 
-    Segment Add<T>(T shape, RigidPose pose, float mass, Vector3 size, bool capsule, Surface surface)
+    Segment Add<T>(T shape, RigidPose pose, float mass, Vector3 size, BodyPart kind)
         where T : unmanaged, IConvexShape
     {
         var handle = sim.Bodies.Add(BodyDescription.CreateDynamic(pose, shape.ComputeInertia(mass),
             sim.Shapes.Add(shape), new BodyActivityDescription(-1))); // Keep pose motors active.
-        var part = new Segment(handle, capsule, size, surface);
+        var part = new Segment(handle, size, kind);
         parts.Add(part);
         return part;
     }
