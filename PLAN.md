@@ -23,14 +23,14 @@ A QWOP-style 3D sumo game built in C# with Raylib-cs. The player controls indivi
 
 ## Handoff
 
-**Current state:** M4c complete. A cable-suspended tournament roof (tsuriyane) hangs over the raised clay platform in both the bout and the post drill. The fixed camera frames its timber gable, purple valance, and corner tassels above the wrestlers. The counter cue and decision panel sit in the upper right, clear of the near gable. The straw bales mark the 4.5 m scoring circle; the yellow outline marks the deciding contact.
+**Current state:** M4d complete. A gyōji stands on the far-right corner of the clay platform in both the bout and the post drill. Look for the teal wide-sleeved robe, tall black cap, and raised gunbai (referee’s fan) below the suspended roof. The referee faces the wrestlers from outside the straw circle. The yellow outline still marks the deciding contact.
 
 **Launch / try it:** Run `dotnet run` with a .NET 8-compatible SDK and a desktop display. Tap `Q` or `P` and release; watch the foot lift from its shadow and plant beside the starting line. `W` / `O` drive the left / right palm. To try a counter, keep both feet down until `RED MISSED - COUNTER!`, then hold `O` for about half a second. At the decision, compare the yellow contact marker with the straw boundary. `R` replays; `Esc` exits. `dotnet run -- --practice-post` opens the padded-post drill.
 
-**Verified:** Inspected 1000 × 650 gameplay frames with the roof in place. During blue’s planted counter and post shove, the wrapped right wrist and both planted feet were visible below the eaves. In the staged near-side loss, the full yellow marker sat beside blue’s left heel, 12.6 cm outside the circle, with the adjacent straw visible above the rematch bar. `dotnet run -- --check-shove` verifies the post contact and plant; `--check-bout` covers rim calls. `--check-full-bout` gave blue a win with the planted counter and a loss when waiting. `--check-stance`, `--check-faceoff`, and `--check-opponent` also pass.
+**Verified:** Inspected 1000 × 650 frames from the fixed camera during a planted counter, a post shove, and staged foot-outs on the near and referee sides. In the referee-side call, blue landed 1.4 cm outside: the deciding foot, yellow outline, and adjacent bale were visible below the referee. The cap and fan were distinct from the roof tassel. All six checks pass: `dotnet run -- --check-bout` covers rim calls; `--check-full-bout` covers the counter and waiting; `--check-stance`, `--check-shove`, `--check-faceoff`, and `--check-opponent` cover the remaining drills and opponent behavior.
 
-**Open issues:** The near-rim check used a staged landing. Whether a first-time player reads the contact marker and the counter cue without coaching remains untested.
+**Open issues:** The rim views used staged landings. Whether a first-time player reads the contact marker and the counter cue without coaching remains untested.
 
-**Next suggested task (M4d, pending assignment):** Add the ringside referee. Check from the fixed camera that the referee is recognizable without obscuring the wrestlers or the deciding foot and bale at the rim. Crowd audio remains for a later slice.
+**Next suggested task (M4e, pending assignment):** Add tournament crowd audio. Play a bout through the decision and rematch to check that the crowd response matches the action and restarts cleanly.
 
 The owner assigns work one slice at a time. When handing a slice back, update the current state and next available task above with what actually works, how to run or verify it, and any unresolved issue. Treat the next task as a suggestion until assigned.

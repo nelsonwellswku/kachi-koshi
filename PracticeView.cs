@@ -18,13 +18,14 @@ static class PracticeView
             Raylib.SetTargetFPS(60);
             var camera = new Camera3D(new(3.0f, 3.7f, 10.4f), new(.12f, 1.18f, .26f),
                 Vector3.UnitY, 34, CameraProjection.Perspective);
-            while (RunAttempt(camera, practicePost)) { }
+            using var referee = new RingsideReferee();
+            while (RunAttempt(camera, practicePost, referee)) { }
         }
         finally { Raylib.CloseWindow(); }
     }
 
     // A reset creates the same initial rig, including its solver and contact history.
-    static bool RunAttempt(Camera3D camera, bool practicePost)
+    static bool RunAttempt(Camera3D camera, bool practicePost, RingsideReferee referee)
     {
         using var scene = new PracticeScene(practicePost);
         using var blueMesh = new WrestlerMesh(scene.Player, Belt, Skin);
@@ -47,6 +48,7 @@ static class PracticeView
             Raylib.BeginMode3D(camera);
             DrawRing();
             TournamentRoof.Draw();
+            referee.Draw();
             DrawFootShadows(scene, scene.Player);
             if (scene.Opponent is { } rival) DrawFootShadows(scene, rival);
             if (practicePost) DrawPost(scene.HitFlash > 0);
