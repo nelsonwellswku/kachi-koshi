@@ -10,6 +10,7 @@ if (args is ["--check-faceoff"]) return FaceoffCheck.Run();
 if (args is ["--check-bout"]) return BoutCheck.Run();
 if (args is ["--check-opponent"]) return OpponentCheck.Run();
 if (args is ["--check-full-bout"]) return FullBoutCheck.Run();
+if (args is ["--check-crowd-audio"]) return CrowdAudioCheck.Run();
 
 PracticeView.Run(practicePost: args is ["--practice-post"]);
 return 0;

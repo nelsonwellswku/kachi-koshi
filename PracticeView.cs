@@ -19,13 +19,15 @@ static class PracticeView
             var camera = new Camera3D(new(3.0f, 3.7f, 10.4f), new(.12f, 1.18f, .26f),
                 Vector3.UnitY, 34, CameraProjection.Perspective);
             using var referee = new RingsideReferee();
-            while (RunAttempt(camera, practicePost, referee)) { }
+            using var crowd = practicePost ? null : new CrowdAudio();
+            while (RunAttempt(camera, practicePost, referee, crowd))
+                crowd?.ResetBout();
         }
         finally { Raylib.CloseWindow(); }
     }
 
     // A reset creates the same initial rig, including its solver and contact history.
-    static bool RunAttempt(Camera3D camera, bool practicePost, RingsideReferee referee)
+    static bool RunAttempt(Camera3D camera, bool practicePost, RingsideReferee referee, CrowdAudio? crowd)
     {
         using var scene = new PracticeScene(practicePost);
         using var blueMesh = new WrestlerMesh(scene.Player, Belt, Skin);
@@ -35,14 +37,18 @@ static class PracticeView
         while (!Raylib.WindowShouldClose())
         {
             bool reset = Raylib.IsKeyPressed(KeyboardKey.R);
+            bool strike = false;
+            float frameTime = Raylib.GetFrameTime();
             var input = new LimbInput(Raylib.IsKeyDown(KeyboardKey.Q), Raylib.IsKeyDown(KeyboardKey.P),
                 Raylib.IsKeyDown(KeyboardKey.W), Raylib.IsKeyDown(KeyboardKey.O));
-            accumulator += Math.Min(Raylib.GetFrameTime(), .1f);
+            accumulator += Math.Min(frameTime, .1f);
             while (accumulator >= PracticeScene.StepTime)
             {
                 scene.Step(input);
+                strike |= scene.Player.PalmHit.Any(hit => hit) || scene.Opponent?.PalmHit.Any(hit => hit) == true;
                 accumulator -= PracticeScene.StepTime;
             }
+            crowd?.Update(scene, frameTime, strike);
             Raylib.BeginDrawing();
             Raylib.ClearBackground(new Color(92, 105, 106, 255));
             Raylib.BeginMode3D(camera);
